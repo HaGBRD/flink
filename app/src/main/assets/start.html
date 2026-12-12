@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neuer Tab</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; background: #1C1B22; color: #FBFBFE;
+         font-family: system-ui, sans-serif; display: flex; flex-direction: column;
+         align-items: center; padding: 12vh 0 40px; box-sizing: border-box;
+         -webkit-user-select: none; user-select: none; }
+  .logo { width: 72px; height: 72px; border-radius: 50%;
+          background: linear-gradient(45deg, #9059FF, #FF4AA2 55%, #FFBD4F);
+          display: grid; place-items: center; font-size: 34px; font-weight: 800; }
+  h1 { font-size: 22px; font-weight: 600; margin: 14px 0 26px; }
+  form { width: min(88vw, 520px); }
+  input { width: 100%; box-sizing: border-box; padding: 14px 18px; font-size: 16px;
+          border: none; border-radius: 10px; background: #42414D; color: #FBFBFE; outline: none; }
+  input:focus { box-shadow: 0 0 0 2px #9059FF; }
+  .grid { display: grid; grid-template-columns: repeat(4, 72px); gap: 18px 14px; margin-top: 32px; }
+  .tile { color: #FBFBFE; font-size: 12px; text-align: center; cursor: pointer;
+          overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tile span { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 6px;
+               border-radius: 14px; background: #2B2A33; font-size: 22px; font-weight: 700; }
+  .tile img { width: 28px; height: 28px; }
+  .tile.add span { background: transparent; border: 2px dashed #5B5B66; color: #BFBFC9; font-weight: 400; }
+  .tile:active span { background: #42414D; }
+  section { width: min(88vw, 520px); margin-top: 36px; }
+  h2 { font-size: 15px; color: #BFBFC9; font-weight: 600; margin: 0 0 8px 4px; }
+  .bm { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px;
+        background: #2B2A33; margin-bottom: 6px; cursor: pointer; }
+  .bm:active { background: #42414D; }
+  .bm .ic { width: 28px; height: 28px; border-radius: 6px; background: #42414D; flex: none;
+            display: grid; place-items: center; font-weight: 700; font-size: 14px; overflow: hidden; }
+  .bm .ic img { width: 20px; height: 20px; }
+  .bm .tx { min-width: 0; }
+  .bm .t { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bm .u { font-size: 12px; color: #BFBFC9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hint { color: #8F8F9D; font-size: 12px; text-align: center; margin-top: 28px; }
+</style>
+</head>
+<body>
+  <div class="logo">»</div>
+  <h1>Flink</h1>
+  <form id="f">
+    <input id="q" type="search" placeholder="Suchen oder Adresse eingeben" autocomplete="off">
+  </form>
+  <div class="grid" id="grid"></div>
+  <section id="bmSec" hidden>
+    <h2>★ Lesezeichen</h2>
+    <div id="bmList"></div>
+  </section>
+  <div class="hint">Lange drücken zum Bearbeiten oder Löschen</div>
+
+<script>
+  function data() {
+    try {
+      var h = location.hash.slice(1);
+      if (!h) return { s: [], b: [] };
+      var bin = atob(h.replace(/-/g, '+').replace(/_/g, '/'));
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) { return { s: [], b: [] }; }
+  }
+
+  function host(u) { try { return new URL(u).hostname; } catch (e) { return ''; } }
+
+  // Symbol: Favicon der Seite, sonst Anfangsbuchstabe
+  function icon(el, item) {
+    el.textContent = ((item.t || host(item.u) || '?').trim().charAt(0) || '?').toUpperCase();
+    var h = host(item.u);
+    if (!h) return;
+    var img = new Image();
+    img.onload = function () { if (img.naturalWidth > 1) { el.textContent = ''; el.appendChild(img); } };
+    img.src = 'https://icons.duckduckgo.com/ip3/' + h + '.ico';
+  }
+
+  // Tippen = öffnen, lange drücken = an Flink melden (Bearbeiten/Löschen)
+  function wire(el, open, edit) {
+    var timer = null, long = false;
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    el.addEventListener('touchstart', function () {
+      long = false;
+      timer = setTimeout(function () { long = true; location.href = edit; }, 550);
+    }, { passive: true });
+    ['touchend', 'touchmove', 'touchcancel'].forEach(function (t) {
+      el.addEventListener(t, function () { clearTimeout(timer); }, { passive: true });
+    });
+    el.addEventListener('click', function (e) { if (long) { e.preventDefault(); return; } location.href = open; });
+  }
+
+  function render() {
+    var d = data();
+    var grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    (d.s || []).forEach(function (item, i) {
+      var t = document.createElement('div'); t.className = 'tile';
+      var s = document.createElement('span'); icon(s, item);
+      t.appendChild(s); t.appendChild(document.createTextNode(item.t || host(item.u)));
+      wire(t, item.u, 'flink:edit-shortcut?i=' + i);
+      grid.appendChild(t);
+    });
+    var add = document.createElement('div'); add.className = 'tile add';
+    add.innerHTML = '<span>+</span>Hinzufügen';
+    add.addEventListener('click', function () { location.href = 'flink:add-shortcut'; });
+    grid.appendChild(add);
+
+    var list = document.getElementById('bmList');
+    list.innerHTML = '';
+    (d.b || []).forEach(function (item, i) {
+      var r = document.createElement('div'); r.className = 'bm';
+      var ic = document.createElement('div'); ic.className = 'ic'; icon(ic, item);
+      var tx = document.createElement('div'); tx.className = 'tx';
+      var t = document.createElement('div'); t.className = 't'; t.textContent = item.t || host(item.u);
+      var u = document.createElement('div'); u.className = 'u'; u.textContent = host(item.u);
+      tx.appendChild(t); tx.appendChild(u); r.appendChild(ic); r.appendChild(tx);
+      wire(r, item.u, 'flink:edit-bookmark?i=' + i);
+      list.appendChild(r);
+    });
+    document.getElementById('bmSec').hidden = !(d.b && d.b.length);
+  }
+
+  window.addEventListener('hashchange', render);
+  render();
+
+  document.getElementById('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = document.getElementById('q').value.trim();
+    if (!v) return;
+    if (/^https?:\/\//i.test(v)) location.href = v;
+    else if (!/\s/.test(v) && /\.[a-z]{2,}(\/|$)/i.test(v)) location.href = 'https://' + v;
+    else location.href = 'https://duckduckgo.com/?q=' + encodeURIComponent(v);
+  });
+</script>
+</body>
+</html>

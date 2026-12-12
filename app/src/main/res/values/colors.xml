@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Firefox-Dunkel-Palette -->
+    <color name="bg">#FF1C1B22</color>
+    <color name="toolbar">#FF2B2A33</color>
+    <color name="toolbar_private">#FF25003E</color>
+    <color name="urlbar">#FF42414D</color>
+    <color name="text">#FFFBFBFE</color>
+    <color name="hint">#FFBFBFC9</color>
+    <color name="accent">#FF9059FF</color>
+    <color name="icon_bg">#FF1C1B22</color>
+</resources>
